@@ -8,10 +8,10 @@ A self-hosted, multi-user web application designed to automate the end-to-end jo
 
 For deep-dive documentation on specific areas of the project, check out:
 
-* **[AI Assistant Handover (`agent.md`)](file:///e:/kowshik/projects/Auto_applier/agent.md)**: Bootstrapping manual and coding rules for developers and AI agents.
-* **[Codebase File Structure](file:///e:/kowshik/projects/Auto_applier/documents/file_structure.md)**: Module definitions and file-by-file explanations.
-* **[Configuration & APIs Guide](file:///e:/kowshik/projects/Auto_applier/documents/configuration.md)**: Explains `.env` settings, credentials, and email options.
-* **[User Operational Manual](file:///e:/kowshik/projects/Auto_applier/documents/user_guide.md)**: Explains user onboarding, review workflows, and submission policies.
+* **[AI Assistant Handover (agent.md)](agent.md)**: Bootstrapping manual and coding rules for developers and AI agents.
+* **[Codebase File Structure](documents/file_structure.md)**: Module definitions and file-by-file explanations.
+* **[Configuration & APIs Guide](documents/configuration.md)**: Explains `.env` settings, credentials, and email options.
+* **[User Operational Manual](documents/user_guide.md)**: Explains user onboarding, review workflows, and submission policies.
 
 ---
 

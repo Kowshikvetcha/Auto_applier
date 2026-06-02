@@ -48,12 +48,12 @@ Any future additions or edits must comply with the following architectural rules
 
 ## 4. Main Entry Points & Directory Layout
 
-- **Backend Entrypoint**: [backend/main.py](file:///e:/kowshik/projects/Auto_applier/backend/main.py) (starts FastAPI + in-process scheduler).
-- **Background Orchestrator**: [backend/jobagent/orchestrator.py](file:///e:/kowshik/projects/Auto_applier/backend/jobagent/orchestrator.py) (executes the pipeline: source -> normalize -> match -> tailor -> submit -> notify).
-- **Background Scheduler**: [backend/jobagent/scheduler.py](file:///e:/kowshik/projects/Auto_applier/backend/jobagent/scheduler.py) (manages APScheduler cron runs and the Sunday 9:00 AM weekly digest).
-- **Frontend Entrypoint**: [frontend/src/main.tsx](file:///e:/kowshik/projects/Auto_applier/frontend/src/main.tsx) (Vite client).
-- **Database Schema**: [backend/jobagent/models.py](file:///e:/kowshik/projects/Auto_applier/backend/jobagent/models.py) (SQLModel classes).
-- **Tests**: [backend/tests/](file:///e:/kowshik/projects/Auto_applier/backend/tests/) (run using `.venv/Scripts/pytest`).
+- **Backend Entrypoint**: [backend/main.py](backend/main.py) (starts FastAPI + in-process scheduler).
+- **Background Orchestrator**: [backend/jobagent/orchestrator.py](backend/jobagent/orchestrator.py) (executes the pipeline: source -> normalize -> match -> tailor -> submit -> notify).
+- **Background Scheduler**: [backend/jobagent/scheduler.py](backend/jobagent/scheduler.py) (manages APScheduler cron runs and the Sunday 9:00 AM weekly digest).
+- **Frontend Entrypoint**: [frontend/src/main.tsx](frontend/src/main.tsx) (Vite client).
+- **Database Schema**: [backend/jobagent/models.py](backend/jobagent/models.py) (SQLModel classes).
+- **Tests**: [backend/tests/](backend/tests/) (run using `.venv/Scripts/pytest`).
 
 ---
 
