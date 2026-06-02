@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ profile.full_name }} — Resume</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 10.5pt;
+            line-height: 1.45;
+            color: #1a1a1a;
+            background: #fff;
+            padding: 0.75in 0.75in 0.75in 0.75in;
+            max-width: 8.5in;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 18pt;
+            padding-bottom: 12pt;
+            border-bottom: 1.5pt solid #1a1a1a;
+        }
+
+        .name {
+            font-size: 22pt;
+            font-weight: bold;
+            letter-spacing: 0.5pt;
+            margin-bottom: 5pt;
+        }
+
+        .contact-line {
+            font-size: 9.5pt;
+            color: #444;
+        }
+
+        .contact-line span:not(:last-child)::after {
+            content: " · ";
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 14pt;
+        }
+
+        .section-title {
+            font-size: 11pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1pt;
+            border-bottom: 0.75pt solid #1a1a1a;
+            padding-bottom: 2pt;
+            margin-bottom: 8pt;
+        }
+
+        /* Summary */
+        .summary {
+            font-size: 10.5pt;
+            color: #333;
+        }
+
+        /* Skills */
+        .skills-text {
+            font-size: 10pt;
+        }
+
+        /* Experience */
+        .exp-entry {
+            margin-bottom: 10pt;
+        }
+
+        .exp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+
+        .exp-title-company {
+            font-weight: bold;
+            font-size: 10.5pt;
+        }
+
+        .exp-title-company .company {
+            font-weight: normal;
+        }
+
+        .exp-dates {
+            font-size: 9.5pt;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .exp-location {
+            font-size: 9.5pt;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 4pt;
+        }
+
+        .exp-bullets {
+            padding-left: 14pt;
+        }
+
+        .exp-bullets li {
+            margin-bottom: 2pt;
+            font-size: 10pt;
+        }
+
+        /* Education */
+        .edu-entry {
+            margin-bottom: 8pt;
+        }
+
+        .edu-header {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .edu-degree {
+            font-weight: bold;
+        }
+
+        .edu-institution {
+            font-size: 10pt;
+            color: #333;
+        }
+
+        /* Certifications */
+        .cert-entry {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4pt;
+            font-size: 10pt;
+        }
+
+        /* Page break */
+        @media print {
+            .section { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="name">{{ profile.full_name }}</div>
+        <div class="contact-line">
+            {% if profile.contact.email %}<span>{{ profile.contact.email }}</span>{% endif %}
+            {% if profile.contact.phone %}<span>{{ profile.contact.phone }}</span>{% endif %}
+            {% if profile.contact.location %}<span>{{ profile.contact.location }}</span>{% endif %}
+            {% if profile.contact.linkedin %}<span>{{ profile.contact.linkedin }}</span>{% endif %}
+            {% if profile.contact.github %}<span>{{ profile.contact.github }}</span>{% endif %}
+        </div>
+    </div>
+
+    <!-- Summary -->
+    {% if profile.summary %}
+    <div class="section">
+        <div class="section-title">Professional Summary</div>
+        <div class="summary">{{ profile.summary }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Skills -->
+    {% if profile.skills %}
+    <div class="section">
+        <div class="section-title">Skills</div>
+        <div class="skills-text">{{ profile.skills | join(', ') }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Experience -->
+    {% if profile.experience %}
+    <div class="section">
+        <div class="section-title">Professional Experience</div>
+        {% for exp in profile.experience %}
+        <div class="exp-entry">
+            <div class="exp-header">
+                <div class="exp-title-company">
+                    {{ exp.title }}{% if exp.company %} · <span class="company">{{ exp.company }}</span>{% endif %}
+                </div>
+                <div class="exp-dates">
+                    {{ exp.start_date or '' }}{% if exp.start_date %} – {{ exp.end_date or 'Present' }}{% endif %}
+                </div>
+            </div>
+            {% if exp.location %}
+            <div class="exp-location">{{ exp.location }}{% if exp.remote %} (Remote){% endif %}</div>
+            {% endif %}
+            {% if exp.bullets %}
+            <ul class="exp-bullets">
+                {% for bullet in exp.bullets %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Education -->
+    {% if profile.education %}
+    <div class="section">
+        <div class="section-title">Education</div>
+        {% for edu in profile.education %}
+        <div class="edu-entry">
+            <div class="edu-header">
+                <div>
+                    <div class="edu-degree">{{ edu.degree }}{% if edu.field %} in {{ edu.field }}{% endif %}</div>
+                    <div class="edu-institution">{{ edu.institution }}</div>
+                </div>
+                <div class="exp-dates">{{ edu.start_date or '' }}{% if edu.start_date %} – {{ edu.end_date or 'Present' }}{% endif %}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Certifications -->
+    {% if profile.certifications %}
+    <div class="section">
+        <div class="section-title">Certifications</div>
+        {% for cert in profile.certifications %}
+        <div class="cert-entry">
+            <span>{{ cert.name }}{% if cert.issuer %} · {{ cert.issuer }}{% endif %}</span>
+            {% if cert.date %}<span class="exp-dates">{{ cert.date }}</span>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</body>
+</html>

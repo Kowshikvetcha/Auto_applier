@@ -1,0 +1,27 @@
+# ─── Optional heavy dependencies ────────────────────────────────────────────
+# Install these AFTER the core requirements.txt, as they need system libraries.
+
+# PostgreSQL async driver (production DB)
+# Requires: libpq-dev on Linux, psql installed on Windows
+asyncpg>=0.29.0
+
+# PDF rendering (requires system Cairo / Pango / GDK-Pixbuf on Linux/macOS)
+# On Windows: use the WeasyPrint Windows installer or Docker
+weasyprint>=62.0
+
+# Browser automation (run `playwright install chromium` after pip install)
+playwright>=1.44.0
+
+# Resume extraction from PDF / DOCX
+pymupdf>=1.24.0
+python-docx>=1.1.0
+
+# Semantic embeddings (large download ~500MB, requires PyTorch)
+sentence-transformers>=3.0.0
+
+# Additional LLM provider (optional — Claude is the default)
+openai>=1.30.0
+
+# Email notifications
+aiosmtplib>=3.0.0
+alembic>=1.13.0
