@@ -18,7 +18,7 @@ For deep-dive documentation on specific areas of the project, check out:
 ## 🛠️ Technology Stack
 
 * **Backend API & Service**: FastAPI (Python 3.12) + SQLModel (SQLAlchemy ORM) + SQLite (Local Dev) / PostgreSQL (Prod).
-* **LLM Engine**: Anthropic Claude 3.5 Sonnet (Provider-agnostic structure).
+* **LLM Engine**: LangChain-backed, provider-agnostic — defaults to Anthropic Claude; switchable to OpenAI, Gemini, Mistral, Groq, OpenRouter, or Ollama via `.env`.
 * **Semantic Matcher**: Local SentenceTransformers (`all-MiniLM-L6-v2`) / OpenAI Embeddings.
 * **Forms Submitter & Automator**: Direct API payloads + Playwright (Headless Browser Automation).
 * **Scheduling**: APScheduler (Per-user scheduled cron triggers).

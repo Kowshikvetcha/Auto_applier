@@ -1,15 +1,16 @@
 """
-Provider-agnostic LLM client.
-Supports Anthropic (default), OpenAI, OpenRouter.
-Keep provider quirks isolated here.
+Provider-agnostic LLM client built on LangChain.
+Swap models and providers via AI_PROVIDER + AI_MODEL + AI_API_KEY in .env — no code changes.
+
+Supported providers: anthropic, openai, openrouter, gemini, mistral, groq, ollama
 """
 
 from __future__ import annotations
 
-import json
-from typing import Any, Optional, Type, TypeVar
+from typing import Optional, Type, TypeVar
 
 import structlog
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 from tenacity import retry, stop_after_attempt, wait_exponential
 
@@ -19,12 +20,78 @@ log = structlog.get_logger()
 T = TypeVar("T", bound=BaseModel)
 
 
+def _build_chat_model(settings):
+    """Instantiate the right LangChain chat model for the configured provider."""
+    provider = settings.ai_provider
+    model = settings.ai_model
+    api_key = settings.ai_api_key
+    max_tokens = settings.ai_max_tokens
+
+    if provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
+        return ChatAnthropic(model=model, api_key=api_key, max_tokens=max_tokens)
+
+    if provider == "openai":
+        from langchain_openai import ChatOpenAI
+        return ChatOpenAI(model=model, api_key=api_key, max_tokens=max_tokens)
+
+    if provider == "openrouter":
+        from langchain_openai import ChatOpenAI
+        return ChatOpenAI(
+            model=model,
+            api_key=api_key,
+            base_url="https://openrouter.ai/api/v1",
+            max_tokens=max_tokens,
+        )
+
+    if provider == "gemini":
+        from langchain_google_genai import ChatGoogleGenerativeAI
+        return ChatGoogleGenerativeAI(
+            model=model,
+            google_api_key=api_key,
+            max_output_tokens=max_tokens,
+        )
+
+    if provider == "mistral":
+        from langchain_mistralai import ChatMistralAI
+        return ChatMistralAI(model=model, api_key=api_key, max_tokens=max_tokens)
+
+    if provider == "groq":
+        from langchain_groq import ChatGroq
+        return ChatGroq(model=model, api_key=api_key, max_tokens=max_tokens)
+
+    if provider == "ollama":
+        from langchain_ollama import ChatOllama
+        base_url = settings.ai_base_url or "http://localhost:11434"
+        return ChatOllama(model=model, base_url=base_url)
+
+    raise ValueError(f"Unsupported AI_PROVIDER: {provider!r}")
+
+
+def _to_lc_messages(messages: list[dict[str, str]], system: str = "") -> list:
+    """Convert OpenAI-style role/content dicts + an optional system string to LangChain messages."""
+    result = []
+    if system:
+        result.append(SystemMessage(content=system))
+    for m in messages:
+        role, content = m["role"], m["content"]
+        if role == "user":
+            result.append(HumanMessage(content=content))
+        elif role == "assistant":
+            result.append(AIMessage(content=content))
+        elif role == "system":
+            result.append(SystemMessage(content=content))
+    return result
+
+
 class LLMClient:
-    """Provider-agnostic LLM client with structured output support."""
+    """Provider-agnostic async LLM client backed by LangChain."""
 
     def __init__(self, settings=None):
         self._settings = settings or get_settings()
+        self._model = _build_chat_model(self._settings)
 
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=30))
     async def complete(
         self,
         messages: list[dict[str, str]],
@@ -32,102 +99,34 @@ class LLMClient:
         max_tokens: Optional[int] = None,
         temperature: Optional[float] = None,
     ) -> str:
-        """Complete a conversation and return text."""
-        provider = self._settings.ai_provider
-        if provider == "anthropic":
-            return await self._anthropic_complete(messages, system, max_tokens, temperature)
-        elif provider == "openai":
-            return await self._openai_complete(messages, system, max_tokens, temperature)
-        else:
-            raise ValueError(f"Unknown provider: {provider}")
+        """Complete a conversation and return the response text."""
+        lc_messages = _to_lc_messages(messages, system)
+        overrides: dict = {}
+        if max_tokens is not None:
+            overrides["max_tokens"] = max_tokens
+        if temperature is not None:
+            overrides["temperature"] = temperature
+        model = self._model.bind(**overrides) if overrides else self._model
+        response = await model.ainvoke(lc_messages)
+        content = response.content
+        return content if isinstance(content, str) else str(content)
 
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=30))
     async def structured(
         self,
         messages: list[dict[str, str]],
         schema: Type[T],
         system: str = "",
-        max_tokens: Optional[int] = None,
+        max_tokens: Optional[int] = None,  # noqa: ARG002 — set via AI_MAX_TOKENS in .env
     ) -> T:
-        """Complete and parse JSON output into a Pydantic model."""
-        schema_str = json.dumps(schema.model_json_schema(), indent=2)
-        full_system = f"{system}\n\nRespond ONLY with valid JSON matching this schema:\n{schema_str}"
-
-        text = await self.complete(messages, system=full_system, max_tokens=max_tokens)
-
-        # Extract JSON from possible markdown fences
-        text = text.strip()
-        if text.startswith("```"):
-            lines = text.split("\n")
-            text = "\n".join(lines[1:-1])
-
-        try:
-            data = json.loads(text)
-            return schema.model_validate(data)
-        except Exception as e:
-            log.warning("llm.parse_error", error=str(e), text=text[:200])
-            raise ValueError(f"LLM returned invalid JSON: {e}") from e
-
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=30))
-    async def _anthropic_complete(
-        self,
-        messages: list[dict[str, str]],
-        system: str,
-        max_tokens: Optional[int],
-        temperature: Optional[float],
-    ) -> str:
-        import anthropic
-
-        client = anthropic.AsyncAnthropic(api_key=self._settings.ai_api_key)
-        model = self._settings.ai_model
-        mtokens = max_tokens or self._settings.ai_max_tokens
-
-        kwargs: dict[str, Any] = {
-            "model": model,
-            "max_tokens": mtokens,
-            "messages": messages,
-        }
-        if system:
-            kwargs["system"] = system
-
-        # Opus 4.7+ / 4.8+ don't accept temperature/top_p/top_k
-        _no_temp_models = ("claude-opus-4-7", "claude-opus-4-8")
-        is_no_temp = any(nm in model for nm in _no_temp_models)
-
-        if temperature is not None and not is_no_temp:
-            kwargs["temperature"] = temperature
-
-        response = await client.messages.create(**kwargs)
-        return response.content[0].text
-
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=30))
-    async def _openai_complete(
-        self,
-        messages: list[dict[str, str]],
-        system: str,
-        max_tokens: Optional[int],
-        temperature: Optional[float],
-    ) -> str:
-        from openai import AsyncOpenAI
-
-        client = AsyncOpenAI(api_key=self._settings.ai_api_key)
-        all_messages = []
-        if system:
-            all_messages.append({"role": "system", "content": system})
-        all_messages.extend(messages)
-
-        kwargs: dict[str, Any] = {
-            "model": self._settings.ai_model,
-            "messages": all_messages,
-            "max_tokens": max_tokens or self._settings.ai_max_tokens,
-        }
-        if temperature is not None:
-            kwargs["temperature"] = temperature
-
-        response = await client.chat.completions.create(**kwargs)
-        return response.choices[0].message.content or ""
+        """Complete and parse the response into a Pydantic model via LangChain structured output."""
+        lc_messages = _to_lc_messages(messages, system)
+        result = await self._model.with_structured_output(schema).ainvoke(lc_messages)
+        if isinstance(result, schema):
+            return result
+        return schema.model_validate(result)
 
 
-# Singleton instance (lazy)
 _client: Optional[LLMClient] = None
 
 

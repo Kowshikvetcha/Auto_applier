@@ -19,8 +19,17 @@ python-docx>=1.1.0
 # Semantic embeddings (large download ~500MB, requires PyTorch)
 sentence-transformers>=3.0.0
 
-# Additional LLM provider (optional — Claude is the default)
-openai>=1.30.0
+# Additional LLM providers (install the one(s) you need — Anthropic is the default)
+# AI_PROVIDER=openai or AI_PROVIDER=openrouter
+langchain-openai>=0.2.0
+# AI_PROVIDER=gemini
+langchain-google-genai>=2.0.0
+# AI_PROVIDER=mistral
+langchain-mistralai>=0.2.0
+# AI_PROVIDER=groq
+langchain-groq>=0.2.0
+# AI_PROVIDER=ollama (local models, no API key needed)
+langchain-ollama>=0.2.0
 
 # Email notifications
 aiosmtplib>=3.0.0
