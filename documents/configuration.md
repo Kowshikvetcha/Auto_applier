@@ -13,9 +13,11 @@ Create a `.env` file in the project root directory. You can use `.env.example` a
 | **`DATABASE_URL`** | String | `sqlite+aiosqlite:///./jobagent.db` | Connection string. Use async sqlite locally, or postgres `postgresql+asyncpg://user:pass@host:5432/db` for production. |
 | **`SESSION_SECRET`** | String | *Auto-generated* | Cryptographic key used to sign session cookies. Generate using: `python -c "import secrets; print(secrets.token_hex(32))"`. |
 | **`SESSION_MAX_AGE`** | Integer | `604800` (7 days) | Session duration in seconds. |
-| **`AI_PROVIDER`** | Enum | `anthropic` | LLM backend client. Allowed: `anthropic`, `openai`, `openrouter`. |
-| **`AI_API_KEY`** | String | *None (Required)* | Authentication key for your selected LLM provider. |
-| **`AI_MODEL`** | String | `claude-sonnet-4-6` | LLM model name (e.g. `claude-3-5-sonnet-20241022` or `gpt-4o`). |
+| **`AI_PROVIDER`** | Enum | `anthropic` | LLM backend. Allowed: `anthropic`, `openai`, `openrouter`, `gemini`, `mistral`, `groq`, `ollama`. |
+| **`AI_API_KEY`** | String | *None (Required)* | Authentication key for your selected LLM provider. Leave empty for `ollama`. |
+| **`AI_MODEL`** | String | `claude-sonnet-4-6` | Model name for the chosen provider (e.g. `gpt-4o`, `gemini-1.5-pro`, `llama3.2`). |
+| **`AI_MAX_TOKENS`** | Integer | `4096` | Maximum tokens in LLM responses. Applies to all providers at model construction. |
+| **`AI_BASE_URL`** | String | *None* | Custom endpoint URL. Required for `ollama` (e.g. `http://localhost:11434`) and any self-hosted or proxied LLM. |
 | **`EMBEDDINGS_PROVIDER`** | Enum | `local` | Semantic match engine. Options: `local` (uses local CPU sentence-transformers) or `openai`. |
 | **`EMBEDDINGS_MODEL`** | String | `all-MiniLM-L6-v2` | Embedding model (e.g. local `all-MiniLM-L6-v2` or `text-embedding-3-small`). |
 | **`EMBEDDINGS_API_KEY`** | String | *None* | Key needed if `EMBEDDINGS_PROVIDER` is set to `openai`. |
@@ -36,9 +38,21 @@ Create a `.env` file in the project root directory. You can use `.env.example` a
 
 ## 2. API Key Dependencies
 
-### LLM Integration (Anthropic / OpenAI)
-- **Anthropic API Key**: In production, the system relies on Anthropic's Claude 3.5 Sonnet model for parsing resumes, answering screening questions, and tailoring resumes. You must generate an API key on the Anthropic Console.
-- **OpenAI/OpenRouter Keys**: If you change `AI_PROVIDER` to `openai` or `openrouter`, configure `AI_API_KEY` with the corresponding platform token.
+### LLM Integration (LangChain — provider-agnostic)
+
+The LLM layer is built on LangChain and supports 7 providers. Set `AI_PROVIDER` + `AI_API_KEY` + `AI_MODEL` in `.env`; no code changes are needed to switch.
+
+| Provider | `AI_PROVIDER` | Where to get a key |
+|---|---|---|
+| Anthropic *(default)* | `anthropic` | console.anthropic.com |
+| OpenAI | `openai` | platform.openai.com |
+| OpenRouter *(multi-model proxy)* | `openrouter` | openrouter.ai |
+| Google Gemini | `gemini` | aistudio.google.com |
+| Mistral | `mistral` | console.mistral.ai |
+| Groq *(fast inference)* | `groq` | console.groq.com |
+| Ollama *(local, no key)* | `ollama` | install from ollama.com |
+
+Install the matching LangChain provider package from `requirements-optional.txt` for any non-default provider (e.g. `pip install langchain-openai`). `langchain-anthropic` is already included in the core `requirements.txt`.
 
 ### Sourcing Integration (Adzuna)
 - Sourcing Greenhouse, Lever, and Ashby boards does not require any credentials. They are fetched via public board tokens.

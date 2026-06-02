@@ -27,8 +27,8 @@ The backend codebase is written in FastAPI with SQLModel.
 ### Core App Entry & Configuration
 * **[backend/main.py](../backend/main.py)**: Configures FastAPI application, sets up CORS middleware, loads API routers, and defines the async context manager `lifespan` handler that initializes the database tables and background scheduler processes.
 * **[backend/pyproject.toml](../backend/pyproject.toml)**: Uses the `hatchling` build backend to define packaging metadata and python dependencies.
-* **[backend/requirements.txt](../backend/requirements.txt)**: Core dependencies required for standard runtime (fast installs).
-* **[backend/requirements-optional.txt](../backend/requirements-optional.txt)**: Extra, system-level dependencies like `weasyprint`, `playwright`, `sentence-transformers`, `pymupdf` (resume parsing, PDF rendering, local embeddings, browser automation).
+* **[backend/requirements.txt](../backend/requirements.txt)**: Core runtime dependencies. Includes `langchain-core` and `langchain-anthropic` (the default LLM provider).
+* **[backend/requirements-optional.txt](../backend/requirements-optional.txt)**: Heavier or provider-specific dependencies: `weasyprint` (PDF rendering), `playwright` (browser automation), `sentence-transformers` / `pymupdf` (local embeddings + resume extraction), and additional LangChain provider packages (`langchain-openai`, `langchain-google-genai`, `langchain-mistralai`, `langchain-groq`, `langchain-ollama`). Install only the packages you need.
 
 ### JobAgent Framework (`backend/jobagent/`)
 * **[backend/jobagent/config.py](../backend/jobagent/config.py)**: Loads settings from the system environment and `.env` file using Pydantic Settings. Covers database links, LLM providers, email SMTP credentials, and directory paths.
@@ -36,7 +36,7 @@ The backend codebase is written in FastAPI with SQLModel.
 * **[backend/jobagent/normalize.py](../backend/jobagent/normalize.py)**: Formats jobs from various ATS formats into a uniform representation and generates a SHA-256 hash based on source properties to avoid importing duplicate jobs.
 * **[backend/jobagent/orchestrator.py](../backend/jobagent/orchestrator.py)**: The main state machine runner. Orchestrates the workflow: sources job boards -> normalizes -> executes filters & ranking -> calls LLM tailoring -> spawns submitter router -> logs execution and notifications.
 * **[backend/jobagent/scheduler.py](../backend/jobagent/scheduler.py)**: Handles the in-process background scheduler (APScheduler). Handles cron setups per user and queues a Sunday 9:00 AM job to send weekly application digests.
-* **[backend/jobagent/llm.py](../backend/jobagent/llm.py)**: Client wrapper managing Anthropic Claude (or OpenRouter/OpenAI fallbacks).
+* **[backend/jobagent/llm.py](../backend/jobagent/llm.py)**: Provider-agnostic LLM client built on LangChain. A `_build_chat_model()` factory selects the right LangChain chat class (`ChatAnthropic`, `ChatOpenAI`, `ChatGoogleGenerativeAI`, etc.) based on `AI_PROVIDER` in `.env`. `LLMClient.structured()` uses LangChain's `.with_structured_output()` for native, schema-validated responses. Supports `anthropic`, `openai`, `openrouter`, `gemini`, `mistral`, `groq`, and `ollama`.
 * **[backend/jobagent/embeddings.py](../backend/jobagent/embeddings.py)**: Embedding provider wrapper. Uses a local sentence-transformers model (`all-MiniLM-L6-v2`) or OpenAI Embeddings API.
 * **[backend/jobagent/mail.py](../backend/jobagent/mail.py)**: Lightweight async helper that parses the `SMTP_URL` configuration and delivers transactional emails (review needed alerts, failure logs, and weekly summaries).
 

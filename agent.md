@@ -9,7 +9,7 @@ Welcome! This guide is designed to help any AI coding assistant understand the c
 The Auto-Apply Job Agent is a multi-user, self-hosted web application that automates the job application lifecycle. 
 - **Discover**: Scrapes jobs from multiple ATS boards (Greenhouse, Lever, Ashby) and aggregated boards (Adzuna).
 - **Match**: Ranks incoming jobs using hard filters (location, excluded titles) and a weighted semantic match score (embeddings, titles, skills, recency).
-- **Tailor**: Tailors resumes and cover letters using an LLM (Anthropic Claude), answers screening questions, and validates results against an **anti-fabrication check** to ensure the LLM did not invent fake achievements.
+- **Tailor**: Tailors resumes and cover letters using an LLM (provider-agnostic via LangChain; defaults to Anthropic Claude), answers screening questions, and validates results against an **anti-fabrication check** to ensure the LLM did not invent fake achievements.
 - **Submit**: Submits applications automatically (via API or browser automation using Playwright) or schedules them in a review queue based on the user's submission mode preferences.
 - **Notify**: Sends email updates and weekly summaries via SMTP.
 
@@ -17,7 +17,7 @@ The Auto-Apply Job Agent is a multi-user, self-hosted web application that autom
 
 ## 2. Technology Stack
 
-- **Backend**: FastAPI (Python 3.12), SQLModel (SQLAlchemy ORM + Pydantic serialization), SQLite (local dev) / PostgreSQL (production), APScheduler (background scheduling), and `smtplib` (email notifications).
+- **Backend**: FastAPI (Python 3.12), SQLModel (SQLAlchemy ORM + Pydantic serialization), SQLite (local dev) / PostgreSQL (production), APScheduler (background scheduling), `smtplib` (email notifications), and **LangChain** (`langchain-core` + provider packages) for the LLM layer.
 - **Frontend**: Vite + React 18 + TypeScript + TailwindCSS. Uses CSS variables for style tokens (`var(--accent)`, `var(--bg)`, etc.).
 - **VIRTUAL ENV**: Located at `backend/.venv` (Python 3.12.3).
 - **Dev Servers**:
@@ -68,5 +68,9 @@ Any future additions or edits must comply with the following architectural rules
   Create the file under `backend/jobagent/api/` and register it inside `create_app()` in `backend/main.py`.
 - **To add a new Job Source Adapter**:
   Inherit from the `BaseAdapter` in `backend/jobagent/sources/base.py`, write your fetching logic, and register it inside `backend/jobagent/sources/registry.py`.
+- **To switch LLM provider**:
+  Change `AI_PROVIDER`, `AI_API_KEY`, and `AI_MODEL` in `.env`. Then install the matching LangChain package from `backend/requirements-optional.txt` (e.g. `pip install langchain-openai`). No code changes needed — all provider logic is isolated inside `_build_chat_model()` in `backend/jobagent/llm.py`. Supported providers: `anthropic` (default), `openai`, `openrouter`, `gemini`, `mistral`, `groq`, `ollama`.
+- **To add a new LLM provider**:
+  Add a new `if provider == "..."` branch inside `_build_chat_model()` in `backend/jobagent/llm.py`, instantiating the appropriate LangChain chat class. Add the new value to the `ai_provider` `Literal` in `backend/jobagent/config.py` and document the install command in `backend/requirements-optional.txt`.
 - **Frontend CSS variables**:
   All styling must follow the design system tokens defined in `frontend/src/styles/globals.css`. Do not hardcode colors in Tailwind classes.

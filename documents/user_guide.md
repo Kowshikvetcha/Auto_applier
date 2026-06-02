@@ -54,7 +54,7 @@ Upon your first login, you will be guided through a 6-step setup wizard to confi
 | Feature | Auto Mode | Review Mode |
 |---|---|---|
 | **Sourcing & Matching** | Runs automatically on your cron schedule. | Runs automatically on your cron schedule. |
-| **Resume Tailoring** | Runs automatically using Claude. | Runs automatically using Claude. |
+| **Resume Tailoring** | Runs automatically using the configured LLM. | Runs automatically using the configured LLM. |
 | **Anti-Fabrication Check** | Structural validations are enforced. | Structural validations are enforced. |
 | **API & Lever Boards** | Automatically submits the application. | Staged in the Needs Review queue. |
 | **Greenhouse Boards** | Submits automatically using browser automation. | Staged in the Needs Review queue. |

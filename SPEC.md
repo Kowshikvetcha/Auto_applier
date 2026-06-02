@@ -110,7 +110,7 @@ flowchart TD
 | HTTP | httpx (async) |
 | Browser automation | Playwright (Chromium, headless) |
 | Embeddings | provider-configurable; local `sentence-transformers` fallback |
-| LLM | provider-agnostic ([§10](#10-llm-integration)) |
+| LLM | LangChain-backed, provider-agnostic ([§10](#10-llm-integration)); defaults to Anthropic |
 | Resume extract | PyMuPDF, python-docx |
 | Render | Jinja2 + WeasyPrint (HTML→PDF) |
 | Logging | structlog (JSON) |
@@ -307,15 +307,24 @@ Companies/titles/dates/degrees/institutions in the tailored resume must be set-m
 
 ## 10. LLM Integration
 
-Provider-agnostic `LLMClient` configured by operator-level `llm_config.yaml` + `.env` (end users never see this). Recommended defaults:
+`LLMClient` in `backend/jobagent/llm.py` is backed by **LangChain** (`langchain-core`). Switching providers requires only `.env` changes — no code modifications.
 
-| Use | Model string |
-|---|---|
-| Parsing, tailoring | `claude-sonnet-4-6` |
-| Cheap matching/classification | `claude-haiku-4-5-20251001` |
-| Hard tailoring (optional) | `claude-opus-4-8` |
+| `AI_PROVIDER` | Package (install if non-default) | Recommended model |
+|---|---|---|
+| `anthropic` *(default)* | `langchain-anthropic` *(in core requirements)* | `claude-sonnet-4-6` |
+| `openai` | `langchain-openai` | `gpt-4o` |
+| `openrouter` | `langchain-openai` | `anthropic/claude-sonnet-4-6` |
+| `gemini` | `langchain-google-genai` | `gemini-1.5-pro` |
+| `mistral` | `langchain-mistralai` | `mistral-large-latest` |
+| `groq` | `langchain-groq` | `llama-3.3-70b-versatile` |
+| `ollama` | `langchain-ollama` | `llama3.2` |
 
-Build notes: pin versioned model IDs; for Opus 4.7+/4.8 omit `temperature`/`top_p`/`top_k` (HTTP 400) and use adaptive thinking + `effort`; keep provider quirks inside `llm.py`; verify current model strings against `https://docs.claude.com` at build time. Provider is swappable (OpenAI, Gemini, Mistral, Groq, Ollama, OpenRouter) via config.
+**Key design notes:**
+- `LLMClient.structured(schema)` uses LangChain's `.with_structured_output()`, which delegates to each provider's native mechanism (tool use for Anthropic/OpenAI, JSON mode for others) — no manual JSON parsing required.
+- `LLMClient.complete()` supports per-call `temperature` and `max_tokens` overrides via `.bind()`.
+- Provider-specific quirks (e.g. Gemini's `max_output_tokens` parameter, Ollama's `base_url`) are handled entirely inside `_build_chat_model()` in `llm.py`; all call sites are provider-agnostic.
+- `AI_MAX_TOKENS` (default `4096`) is set at model construction; change it in `.env` for different token budgets.
+- `AI_BASE_URL` is used by `ollama` and any custom proxy endpoint.
 
 ---
 

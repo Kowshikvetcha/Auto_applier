@@ -30,9 +30,13 @@ class Settings(BaseSettings):
 
     # ── LLM ────────────────────────────────────────────────────────────────
     ai_api_key: str = ""
-    ai_provider: Literal["anthropic", "openai", "openrouter"] = "anthropic"
+    ai_provider: Literal[
+        "anthropic", "openai", "openrouter", "gemini", "mistral", "groq", "ollama"
+    ] = "anthropic"
     ai_model: str = "claude-sonnet-4-6"
     ai_max_tokens: int = 4096
+    # Used by ollama (custom base URL) or other self-hosted / proxied endpoints
+    ai_base_url: str = ""
 
     # ── Embeddings ─────────────────────────────────────────────────────────
     embeddings_provider: Literal["local", "openai"] = "local"
