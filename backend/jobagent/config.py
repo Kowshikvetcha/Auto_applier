@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     app_env: Literal["development", "production"] = "development"
     log_level: str = "INFO"
     cors_origins: str = "http://localhost:3000,http://localhost:5173"
+    # Public URL of the frontend — used in outgoing email links
+    app_url: str = "http://localhost:3000"
 
     @field_validator("file_store_path", mode="before")
     @classmethod
@@ -85,6 +87,29 @@ class Settings(BaseSettings):
     @property
     def is_dev(self) -> bool:
         return self.app_env == "development"
+
+    def validate_required(self) -> None:
+        """Raise ValueError with a clear message if required settings are missing.
+        Call this once at application startup so problems surface immediately."""
+        errors: list[str] = []
+
+        if self.ai_provider != "ollama" and not self.ai_api_key:
+            errors.append(
+                f"AI_API_KEY is required for provider '{self.ai_provider}'. "
+                "Set it in your .env file."
+            )
+
+        if self.invite_signups_only and not self.invite_codes:
+            errors.append(
+                "INVITE_CODES must be set when INVITE_SIGNUPS_ONLY=true. "
+                "Add comma-separated codes to .env (e.g. INVITE_CODES=invite-abc123)."
+            )
+
+        if errors:
+            raise ValueError(
+                "Configuration error(s) — fix your .env file before starting:\n"
+                + "\n".join(f"  • {e}" for e in errors)
+            )
 
 
 @lru_cache

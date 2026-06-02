@@ -78,17 +78,18 @@ async def notify_review_needed(user_id: str, count: int, session: AsyncSession):
     if not notif_settings.get("email_review_needed", True):
         return
 
+    app_url = get_settings().app_url.rstrip("/")
     subject = f"AutoApply Job Agent: {count} applications need your review"
     text = (
         f"Hello,\n\n"
         f"Your job agent run has completed and found {count} applications that require your review before submission.\n\n"
-        f"Log in to your dashboard to review and approve them.\n\n"
+        f"Log in to your dashboard to review and approve them:\n{app_url}/applications?status=NEEDS_REVIEW\n\n"
         f"Best,\nAutoApply Team"
     )
     html = (
         f"<p>Hello,</p>"
         f"<p>Your job agent run has completed and found <strong>{count}</strong> applications that require your review before submission.</p>"
-        f"<p>Log in to your <a href=\"http://localhost:3000/applications?status=NEEDS_REVIEW\">dashboard</a> to review and approve them.</p>"
+        f"<p>Log in to your <a href=\"{app_url}/applications?status=NEEDS_REVIEW\">dashboard</a> to review and approve them.</p>"
         f"<br>"
         f"<p>Best,<br>AutoApply Team</p>"
     )

@@ -20,7 +20,14 @@ class EmbeddingClient:
 
     def _get_local_model(self):
         if self._model is None:
-            from sentence_transformers import SentenceTransformer
+            try:
+                from sentence_transformers import SentenceTransformer
+            except ImportError as exc:
+                raise ImportError(
+                    "sentence-transformers is not installed — required for local embeddings.\n"
+                    "  Fix: pip install sentence-transformers\n"
+                    "  Or switch to hosted embeddings: set EMBEDDINGS_PROVIDER=openai in .env"
+                ) from exc
             log.info("embeddings.loading_model", model=self._settings.embeddings_model)
             self._model = SentenceTransformer(self._settings.embeddings_model)
         return self._model
@@ -33,7 +40,10 @@ class EmbeddingClient:
         elif provider == "openai":
             return await self._embed_openai(texts)
         else:
-            raise ValueError(f"Unknown embeddings provider: {provider}")
+            raise ValueError(
+                f"Unknown EMBEDDINGS_PROVIDER: {provider!r}. "
+                "Allowed values: 'local', 'openai'."
+            )
 
     async def embed_one(self, text: str) -> list[float]:
         results = await self.embed([text])

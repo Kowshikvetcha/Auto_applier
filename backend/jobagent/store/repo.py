@@ -37,7 +37,8 @@ class UserRepo:
 
     async def get_by_email(self, email: str) -> Optional[User]:
         from sqlmodel import select as sm_select
-        result = await self.session.exec(sm_select(User).where(User.email == email.lower()))
+        # Always compare lowercase — create() normalises on write, so must match here
+        result = await self.session.exec(sm_select(User).where(User.email == email.strip().lower()))
         return result.one_or_none()
 
     async def create(self, user: User) -> User:

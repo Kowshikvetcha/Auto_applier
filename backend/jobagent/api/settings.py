@@ -79,6 +79,16 @@ async def update_settings(
             raise HTTPException(status_code=422, detail="submission_mode must be 'auto' or 'review'")
         settings.submission_mode = body.submission_mode
     if body.schedule_cron is not None:
+        # Validate cron syntax before persisting — an invalid cron would crash the scheduler
+        try:
+            from apscheduler.triggers.cron import CronTrigger
+            CronTrigger.from_crontab(body.schedule_cron)
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid cron expression: {body.schedule_cron!r}. "
+                       f"Use standard 5-field cron syntax (e.g. '0 */6 * * *'). Error: {exc}",
+            )
         settings.schedule_cron = body.schedule_cron
     if body.notifications is not None:
         settings.notifications = body.notifications
@@ -131,13 +141,16 @@ async def complete_onboarding(
     return {"ok": True, "onboarding_complete": True}
 
 
+class ResolveCompanyRequest(BaseModel):
+    company_name: str
+
+
 @router.post("/resolve-company")
 async def resolve_company(
-    body: dict,
+    body: ResolveCompanyRequest,
     current_user: CurrentUser,
 ) -> dict:
     """Resolve a company name to ATS board token."""
-    company_name = body.get("company_name", "")
-    if not company_name:
-        raise HTTPException(status_code=422, detail="company_name required")
-    return resolve_company_for_ui(company_name)
+    if not body.company_name.strip():
+        raise HTTPException(status_code=422, detail="company_name must not be empty")
+    return resolve_company_for_ui(body.company_name.strip())

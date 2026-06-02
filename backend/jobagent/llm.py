@@ -20,6 +20,18 @@ log = structlog.get_logger()
 T = TypeVar("T", bound=BaseModel)
 
 
+# Maps provider name → pip package name for helpful ImportError messages
+_PROVIDER_PACKAGES: dict[str, str] = {
+    "anthropic": "langchain-anthropic",
+    "openai": "langchain-openai",
+    "openrouter": "langchain-openai",
+    "gemini": "langchain-google-genai",
+    "mistral": "langchain-mistralai",
+    "groq": "langchain-groq",
+    "ollama": "langchain-ollama",
+}
+
+
 def _build_chat_model(settings):
     """Instantiate the right LangChain chat model for the configured provider."""
     provider = settings.ai_provider
@@ -27,45 +39,57 @@ def _build_chat_model(settings):
     api_key = settings.ai_api_key
     max_tokens = settings.ai_max_tokens
 
-    if provider == "anthropic":
-        from langchain_anthropic import ChatAnthropic
-        return ChatAnthropic(model=model, api_key=api_key, max_tokens=max_tokens)
+    try:
+        if provider == "anthropic":
+            from langchain_anthropic import ChatAnthropic
+            return ChatAnthropic(model=model, api_key=api_key, max_tokens=max_tokens)
 
-    if provider == "openai":
-        from langchain_openai import ChatOpenAI
-        return ChatOpenAI(model=model, api_key=api_key, max_tokens=max_tokens)
+        if provider == "openai":
+            from langchain_openai import ChatOpenAI
+            return ChatOpenAI(model=model, api_key=api_key, max_tokens=max_tokens)
 
-    if provider == "openrouter":
-        from langchain_openai import ChatOpenAI
-        return ChatOpenAI(
-            model=model,
-            api_key=api_key,
-            base_url="https://openrouter.ai/api/v1",
-            max_tokens=max_tokens,
-        )
+        if provider == "openrouter":
+            from langchain_openai import ChatOpenAI
+            return ChatOpenAI(
+                model=model,
+                api_key=api_key,
+                base_url="https://openrouter.ai/api/v1",
+                max_tokens=max_tokens,
+            )
 
-    if provider == "gemini":
-        from langchain_google_genai import ChatGoogleGenerativeAI
-        return ChatGoogleGenerativeAI(
-            model=model,
-            google_api_key=api_key,
-            max_output_tokens=max_tokens,
-        )
+        if provider == "gemini":
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            return ChatGoogleGenerativeAI(
+                model=model,
+                google_api_key=api_key,
+                max_output_tokens=max_tokens,
+            )
 
-    if provider == "mistral":
-        from langchain_mistralai import ChatMistralAI
-        return ChatMistralAI(model=model, api_key=api_key, max_tokens=max_tokens)
+        if provider == "mistral":
+            from langchain_mistralai import ChatMistralAI
+            return ChatMistralAI(model=model, api_key=api_key, max_tokens=max_tokens)
 
-    if provider == "groq":
-        from langchain_groq import ChatGroq
-        return ChatGroq(model=model, api_key=api_key, max_tokens=max_tokens)
+        if provider == "groq":
+            from langchain_groq import ChatGroq
+            return ChatGroq(model=model, api_key=api_key, max_tokens=max_tokens)
 
-    if provider == "ollama":
-        from langchain_ollama import ChatOllama
-        base_url = settings.ai_base_url or "http://localhost:11434"
-        return ChatOllama(model=model, base_url=base_url)
+        if provider == "ollama":
+            from langchain_ollama import ChatOllama
+            base_url = settings.ai_base_url or "http://localhost:11434"
+            return ChatOllama(model=model, base_url=base_url)
 
-    raise ValueError(f"Unsupported AI_PROVIDER: {provider!r}")
+    except ImportError as exc:
+        package = _PROVIDER_PACKAGES.get(provider, f"langchain-{provider}")
+        raise ImportError(
+            f"The LangChain provider package for AI_PROVIDER='{provider}' is not installed.\n"
+            f"  Fix: pip install {package}\n"
+            f"  Original error: {exc}"
+        ) from exc
+
+    raise ValueError(
+        f"Unsupported AI_PROVIDER: {provider!r}. "
+        f"Allowed values: {', '.join(_PROVIDER_PACKAGES)}"
+    )
 
 
 def _to_lc_messages(messages: list[dict[str, str]], system: str = "") -> list:

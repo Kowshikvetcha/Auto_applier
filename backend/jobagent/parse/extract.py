@@ -4,24 +4,47 @@ Resume text extraction from PDF and DOCX files.
 
 from __future__ import annotations
 
+import structlog
 from pathlib import Path
+
+log = structlog.get_logger()
 
 
 def extract_text(file_path: Path, content_type: str) -> str:
     """Extract plain text from a PDF or DOCX resume file."""
     if content_type == "application/pdf" or file_path.suffix.lower() == ".pdf":
-        return _extract_pdf(file_path)
+        text = _extract_pdf(file_path)
     elif content_type in (
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "application/msword",
     ) or file_path.suffix.lower() in (".docx", ".doc"):
-        return _extract_docx(file_path)
+        text = _extract_docx(file_path)
     else:
-        raise ValueError(f"Unsupported file type: {content_type}")
+        raise ValueError(
+            f"Unsupported file type: {content_type!r}. "
+            "Only PDF (.pdf) and Word documents (.docx, .doc) are supported."
+        )
+
+    if not text.strip():
+        log.warning(
+            "extract.empty_text",
+            path=str(file_path),
+            content_type=content_type,
+            message="No text could be extracted from the uploaded file. "
+                    "The file may be image-based or password-protected.",
+        )
+
+    return text
 
 
 def _extract_pdf(file_path: Path) -> str:
-    import fitz  # PyMuPDF
+    try:
+        import fitz  # PyMuPDF
+    except ImportError as exc:
+        raise ImportError(
+            "PyMuPDF is not installed — required to extract text from PDF resumes.\n"
+            "  Fix: pip install pymupdf"
+        ) from exc
 
     doc = fitz.open(str(file_path))
     text_parts = []
@@ -32,7 +55,13 @@ def _extract_pdf(file_path: Path) -> str:
 
 
 def _extract_docx(file_path: Path) -> str:
-    from docx import Document
+    try:
+        from docx import Document
+    except ImportError as exc:
+        raise ImportError(
+            "python-docx is not installed — required to extract text from Word resumes.\n"
+            "  Fix: pip install python-docx"
+        ) from exc
 
     doc = Document(str(file_path))
     paragraphs = []

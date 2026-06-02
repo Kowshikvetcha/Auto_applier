@@ -166,19 +166,18 @@ async def run_pipeline_for_user(
                 result = await tailor_resume(profile, job, settings.standard_answers or {})
 
                 # Anti-fabrication validation
-                from jobagent.tailor.validate import validate_tailored_resume
                 validation = validate_tailored_resume(profile, result.tailored_profile)
 
                 if not validation.passed:
                     log.warning("orchestrator.validation_failed", job_id=job.id, violations=validation.violations)
-                    # Try once more
+                    # Try once more with a fresh LLM call
                     result2 = await tailor_resume(profile, job, settings.standard_answers or {})
                     validation2 = validate_tailored_resume(profile, result2.tailored_profile)
                     if validation2.passed:
                         result = result2
                         validation = validation2
                     else:
-                        # Send to review with diff
+                        # Both attempts failed — send to review with notes so user can inspect
                         artifact = TailoredArtifact(
                             job_id=job.id,
                             user_id=user_id,
@@ -190,7 +189,6 @@ async def run_pipeline_for_user(
                         )
                         artifact = await artifact_repo.create_or_update(artifact)
                         await job_repo.update_status(job.id, user_id, JobStatus.NEEDS_REVIEW, "Validation failed")
-                        # Create application in NEEDS_REVIEW state
                         app = Application(
                             user_id=user_id,
                             job_id=job.id,

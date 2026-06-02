@@ -6,7 +6,7 @@ Handles content hashing for deduplication.
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from jobagent.models import Job
@@ -21,12 +21,15 @@ def _content_hash(raw: RawJob) -> str:
 
 
 def _parse_date(date_str: Optional[str]) -> Optional[datetime]:
+    """Parse an ISO date string and always return a timezone-aware UTC datetime."""
     if not date_str:
         return None
     # Try common ISO formats
     for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
         try:
-            return datetime.strptime(date_str[:len(fmt)], fmt)
+            naive = datetime.strptime(date_str[:len(fmt)], fmt)
+            # Ensure timezone-aware — assume UTC for all source timestamps
+            return naive.replace(tzinfo=timezone.utc)
         except (ValueError, TypeError):
             continue
     return None
