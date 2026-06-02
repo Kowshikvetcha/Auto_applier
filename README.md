@@ -31,7 +31,14 @@ For deep-dive documentation on specific areas of the project, check out:
 
 Ensure you have **Python 3.12** and **Node.js (v18+)** installed.
 
-### 1. Configure the Environment
+### 1. Clone the Repository
+Clone the repository using Git and navigate to the project directory:
+```powershell
+git clone <your-repository-url>
+cd Auto_applier
+```
+
+### 2. Configure the Environment
 Copy the example configuration to your working `.env` file:
 ```powershell
 cp .env.example .env
@@ -41,7 +48,7 @@ Open `.env` and fill in:
 * `SESSION_SECRET`: Set a secure secret key.
 * `INVITE_CODES`: Comma-separated list of login signup codes (e.g. `invite-dev-001`).
 
-### 2. Set Up the Backend
+### 3. Set Up the Backend
 1. Initialize the virtual environment and activate it:
    ```powershell
    cd backend
@@ -64,7 +71,7 @@ Open `.env` and fill in:
    ```
    The interactive Swagger documentation is available at `http://localhost:8000/docs`.
 
-### 3. Set Up the Frontend
+### 4. Set Up the Frontend
 1. Open a new terminal in the frontend directory:
    ```powershell
    cd frontend
